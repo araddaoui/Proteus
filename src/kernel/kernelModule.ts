@@ -1,5 +1,5 @@
 import compassV1 from './compass-v1.0.json' with { type: 'json' };
-import { KernelVersionInfo, CompassSection } from '../types/index.js';
+import { KernelVersionInfo, CompassSection, FinalTestAuditEntry } from '../types/index.js';
 
 export interface FinalTestRubric {
   id: string;
@@ -114,22 +114,22 @@ export function evaluateProposalAgainstKernel(proposalText: string) {
     return ['I', 'II', 'III', 'XVI', 'XXX'].includes(p.id);
   });
 
-  // Calculate simulated Final Test flags based on text
+  // Keyword pre-screen only: never mark a Final Test as passed/conforms.
   const finalTestResults = activeKernel.finalTestRubric.map(test => {
-    let status: 'passed' | 'warning_surfaced' | 'failed_deliberation_required' = 'passed';
-    let tradeoffNotes = 'Conforms with foundational principles under supervised implementation.';
+    let status: FinalTestAuditEntry['status'] = 'not_considered';
+    let tradeoffNotes = 'Not yet considered by a human.';
 
     if (test.id === 'human_agency' && (lowercase.includes('auto-grade') || lowercase.includes('automated admission') || lowercase.includes('autonomous grading'))) {
-      status = 'failed_deliberation_required';
+      status = 'attention_suggested';
       tradeoffNotes = 'Section II & Section IV mandate: Autonomous grading or student classification directly diminishes human agency. Requires human instructor approval gate.';
     } else if (test.id === 'equity' && (lowercase.includes('proctor') || lowercase.includes('surveillance') || lowercase.includes('mandatory tool'))) {
-      status = 'warning_surfaced';
+      status = 'attention_suggested';
       tradeoffNotes = 'Section XIX warning: Hardware or algorithmic surveillance tools disproportionately penalize low-income, disabled, or non-native speaking students.';
     } else if (test.id === 'autonomy' && (lowercase.includes('proprietary') || lowercase.includes('vendor') || lowercase.includes('exclusive lock-in'))) {
-      status = 'warning_surfaced';
+      status = 'attention_suggested';
       tradeoffNotes = 'Section XXVI warning: Vendor dependency poses long-term lock-in risk. Contractual exit and data portability must be guaranteed.';
     } else if (test.id === 'reversibility' && (lowercase.includes('retire program') || lowercase.includes('eliminate department'))) {
-      status = 'failed_deliberation_required';
+      status = 'attention_suggested';
       tradeoffNotes = 'Section XII & XVIII warning: Program retirement is difficult to reverse. Broad deliberative governance is mandatory before action.';
     }
 
