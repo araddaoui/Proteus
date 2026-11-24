@@ -176,14 +176,24 @@ export const RedFlagLibraryView: React.FC<RedFlagLibraryViewProps> = ({ redFlags
                   <span className="text-xs text-slate-500 font-mono font-medium">Context: {flag.institutionOrContext}</span>
                 </div>
 
-                <a
-                  href={flag.sourceUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-cyan-800 hover:text-cyan-900 text-xs font-mono font-bold flex items-center gap-1 bg-cyan-50 border border-cyan-200 px-2.5 py-1 rounded"
-                >
-                  Verify Source Case <ExternalLink className="w-3 h-3 text-cyan-600" />
-                </a>
+                {flag.sourceUrl && !/\.example(\/|$)/.test(flag.sourceUrl) ? (
+                  <a
+                    href={flag.sourceUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-cyan-800 hover:text-cyan-900 text-xs font-mono font-bold flex items-center gap-1 bg-cyan-50 border border-cyan-200 px-2.5 py-1 rounded"
+                  >
+                    Verify Source Case <ExternalLink className="w-3 h-3 text-cyan-600" />
+                  </a>
+                ) : flag.sourceUrl ? (
+                  <span className="text-slate-500 text-xs font-mono font-bold flex items-center gap-1 bg-slate-100 border border-slate-200 px-2.5 py-1 rounded">
+                    Illustrative, not a real link
+                  </span>
+                ) : (
+                  <span className="text-slate-500 text-xs font-mono font-bold flex items-center gap-1 bg-slate-100 border border-slate-200 px-2.5 py-1 rounded">
+                    Source to be verified
+                  </span>
+                )}
               </div>
 
               <div className="space-y-2 text-xs">

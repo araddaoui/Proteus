@@ -230,14 +230,20 @@ export const EvidenceLedgerView: React.FC<EvidenceLedgerViewProps> = ({
                   <div className="flex flex-wrap justify-between items-center text-xs border-t border-slate-100 pt-2.5 gap-2">
                     <div className="flex items-center gap-2">
                       <span className="text-slate-600 font-bold">Source: {claim.sourceName}</span>
-                      <a
-                        href={claim.sourceUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-cyan-700 hover:text-cyan-800 flex items-center gap-1 font-mono text-[11px] bg-cyan-50 border border-cyan-200 px-2 py-0.5 rounded font-bold"
-                      >
-                        Verify Link <ExternalLink className="w-3 h-3" />
-                      </a>
+                      {claim.sourceUrl && !/\.example(\/|$)/.test(claim.sourceUrl) ? (
+                        <a
+                          href={claim.sourceUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-cyan-700 hover:text-cyan-800 flex items-center gap-1 font-mono text-[11px] bg-cyan-50 border border-cyan-200 px-2 py-0.5 rounded font-bold"
+                        >
+                          Verify Link <ExternalLink className="w-3 h-3" />
+                        </a>
+                      ) : claim.sourceUrl ? (
+                        <span className="text-slate-500 font-mono text-[11px] bg-slate-100 border border-slate-200 px-2 py-0.5 rounded font-bold">
+                          Illustrative, not a real link
+                        </span>
+                      ) : null}
                     </div>
 
                     <div className="flex gap-1.5">
