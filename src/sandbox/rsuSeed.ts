@@ -160,7 +160,7 @@ export const RSU_CLAIMS: EvidenceClaim[] = [
     claimText:
       'RSU internal study: a peer-mentoring pilot raised first-year retention 6 percentage points in the College of Arts & Sciences and the College of Education over one year.',
     sourceUrl: 'https://ir.rsu.example/reports/peer-mentoring-retention-2025',
-    sourceName: 'RSU Office of Institutional Research',
+    sourceName: 'Illustrative source (sandbox)',
     confidenceTier: 'peer_reviewed',
     datePublished: '2025-08-15',
     dateAdded: '2026-02-10',
@@ -175,7 +175,7 @@ export const RSU_CLAIMS: EvidenceClaim[] = [
     claimText:
       'RSU College of Nursing reports a 100% first-time NCLEX pass rate for two consecutive cohorts, with applicant demand exceeding seats in allied-health programs.',
     sourceUrl: 'https://rsu.example/news/nursing-licensure-2026',
-    sourceName: 'RSU Newsroom',
+    sourceName: 'Illustrative source (sandbox)',
     confidenceTier: 'journalistic',
     datePublished: '2026-05-20',
     dateAdded: '2026-06-01',
@@ -217,8 +217,8 @@ export const RSU_CLAIMS: EvidenceClaim[] = [
     tenantId: 'inst-1',
     claimText:
       'A high-profile study claiming a 40% improvement in student writing from GAI assistance was retracted for flawed sample selection and undisclosed vendor co-authorship.',
-    sourceUrl: 'https://retractionwatch.example/education-retractions/',
-    sourceName: 'Retraction Watch Education Archives',
+    sourceUrl: '',
+    sourceName: 'Source to be verified',
     confidenceTier: 'peer_reviewed',
     datePublished: '2025-11-12',
     dateAdded: '2026-02-15',
@@ -232,7 +232,7 @@ export const RSU_CLAIMS: EvidenceClaim[] = [
     claimText:
       'An adaptive-learning vendor claims a 40% improvement in gateway-course pass rates; the study was vendor-authored and has not been independently replicated.',
     sourceUrl: 'https://vendor-report.example/adaptive-gateway-2025',
-    sourceName: 'Vendor Marketing Whitepaper',
+    sourceName: 'Illustrative source (sandbox)',
     confidenceTier: 'vendor_reported',
     datePublished: '2025-10-05',
     dateAdded: '2026-03-10',
@@ -246,7 +246,7 @@ export const RSU_CLAIMS: EvidenceClaim[] = [
     claimText:
       'RSU internal data: MATH 1010 (College Algebra) carries a 38% DFW rate and is the single largest bottleneck to first-year persistence.',
     sourceUrl: 'https://ir.rsu.example/dashboards/gateway-dfw-2026',
-    sourceName: 'RSU Institutional Research Gateway Dashboard',
+    sourceName: 'Illustrative source (sandbox)',
     confidenceTier: 'peer_reviewed',
     datePublished: '2026-03-01',
     dateAdded: '2026-03-05',
@@ -260,8 +260,8 @@ export const RSU_CLAIMS: EvidenceClaim[] = [
     tenantId: 'inst-1',
     claimText:
       'A national analysis found that state appropriations to regional public universities declined as a share of operating revenue over the last decade, intensifying pressure to consolidate programs.',
-    sourceUrl: 'https://insidehighered.example/news/government/state-appropriations',
-    sourceName: 'Inside Higher Ed',
+    sourceUrl: '',
+    sourceName: 'Source to be verified',
     confidenceTier: 'journalistic',
     datePublished: '2026-01-14',
     dateAdded: '2026-01-18',
@@ -1256,7 +1256,7 @@ export const RSU_EXTRA_RED_FLAGS: RedFlagCase[] = [
     institutionOrContext: 'Regional Public University Portfolio Review',
     caseSummary:
       'An opaque cost-per-credit model was used to justify rapid program closures. Faculty governance and the community perceived the tool as the decision-maker rather than an input, triggering censure votes, open-records requests, and legal challenges that delayed savings.',
-    sourceUrl: 'https://insidehighered.example/news/governance/program-closure-analytics',
+    sourceUrl: '',
     patternDescription: 'Treating a proprietary analytics score as authoritative for irreversible academic decisions.',
     warningSigns: [
       'Cost model methodology is not disclosed to shared governance',
@@ -1277,7 +1277,7 @@ export const RSU_EXTRA_RED_FLAGS: RedFlagCase[] = [
     institutionOrContext: 'Public University Predictive Advising Pilot',
     caseSummary:
       'A predictive risk-scoring system labeled students as likely to stop out. Labels leaked into advising notes and eroded trust; students reported stigma and anxiety, and advisors spent more time managing alerts than meeting students.',
-    sourceUrl: 'https://chronicle.example/article/predictive-advising-harm',
+    sourceUrl: '',
     patternDescription: 'Automated risk labeling of students without human interpretation or consent safeguards.',
     warningSigns: [
       'Risk scores visible beyond trained advisors',
@@ -1298,7 +1298,7 @@ export const RSU_EXTRA_RED_FLAGS: RedFlagCase[] = [
     institutionOrContext: 'Large-Enrollment Public Sections',
     caseSummary:
       'AI grading deployment in high-enrollment courses was used to justify reducing teaching-assistant hours, shifting costs to contingent staff while error-correction and appeal work flowed back to them unpaid, prompting grievances.',
-    sourceUrl: 'https://insidehighered.example/news/faculty-issues/contingent-labor-ai-grading',
+    sourceUrl: '',
     patternDescription: 'Using efficiency gains from automation to cut contingent labor without bargaining or oversight.',
     warningSigns: [
       'Efficiency framed as headcount reduction before consultation',

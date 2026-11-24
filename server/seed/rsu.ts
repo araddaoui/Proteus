@@ -32,8 +32,7 @@ const LEGACY_RED_FLAGS: RedFlagCase[] = [
     institutionOrContext: 'US Public University (Texas A&M)',
     caseSummary:
       'A professor ran senior capstone essays through a popular GAI chatbot, asking if it wrote them. The chatbot falsely claimed authorship, leading to temporary diploma holds for graduating seniors until university leadership intervened to manually review and exonerate the students.',
-    sourceUrl:
-      'https://rollingstone.example/culture/culture-news/texas-am-chatgpt-ai-professor-flunk-graduates/',
+    sourceUrl: '',
     patternDescription:
       'Using generative AI tools as authoritative plagiarism detectors despite known hallucination tendencies.',
     warningSigns: [
@@ -76,7 +75,7 @@ const LEGACY_RED_FLAGS: RedFlagCase[] = [
     institutionOrContext: 'Commercial EdTech Startup Launch',
     caseSummary:
       'A commercial startup launched an AI assistant marketed to "watch lectures and complete coursework." Within 72 hours of viral adoption, the tool was pulled offline following massive backlash from universities, data protection regulators, and cheating concerns.',
-    sourceUrl: 'https://wired.example/story/ai-homework-tool-pulled-backlash/',
+    sourceUrl: '',
     patternDescription:
       'Fast-launched AI products with short half-lives that promise complete homework automation without pedagogical grounding.',
     warningSigns: [
@@ -118,7 +117,7 @@ const LEGACY_RED_FLAGS: RedFlagCase[] = [
     institutionOrContext: 'Mid-Sized Private University Procurement',
     caseSummary:
       'A university signed an exclusive contract with a GAI vendor, only to discover later that the contract granted the vendor perpetual rights to train proprietary models on student research papers and thesis submissions without explicit opt-in consent.',
-    sourceUrl: 'https://eff.example/deeplinks/student-privacy-ai-contracts',
+    sourceUrl: '',
     patternDescription:
       'Opaque vendor terms that turn institutional and student intellectual property into training data.',
     warningSigns: [
