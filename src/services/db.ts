@@ -397,12 +397,36 @@ export class RelationalDatabase {
           if (data.predictions && Array.isArray(data.predictions)) this.predictions = data.predictions;
           if (data.pulseSurveys && Array.isArray(data.pulseSurveys)) this.pulseSurveys = data.pulseSurveys;
           if (data.shadowAiReports && Array.isArray(data.shadowAiReports)) this.shadowAiReports = data.shadowAiReports;
-          if (data.diagnosticItems && typeof data.diagnosticItems === 'object') this.diagnosticItems = data.diagnosticItems;
-        }
+           if (data.diagnosticItems && typeof data.diagnosticItems === 'object') this.diagnosticItems = data.diagnosticItems;
+           this.cleanupLegacyAutomatedScanData();
+         }
       }
     } catch (err) {
       console.warn('Failed to load DB from local storage, continuing with in-memory seed:', err);
     }
+  }
+
+  private cleanupLegacyAutomatedScanData() {
+    if (typeof window === 'undefined' || !window.localStorage) return;
+    const purgeKey = 'proteus_purge_automated_scan_v1';
+    if (window.localStorage.getItem(purgeKey)) return;
+    const isLegacy = (value: string) =>
+      /Automated Scan|76% of CIOs|ai-horizon-report/i.test(value);
+    this.evidenceStaging = this.evidenceStaging.filter(
+      (item) => !isLegacy(`${item.claimText} ${item.sourceUrl}`),
+    );
+    this.evidenceClaims = this.evidenceClaims.filter(
+      (claim) => !isLegacy(`${claim.claimText} ${claim.sourceUrl}`),
+    );
+    this.jobStatuses = this.jobStatuses.map((job) =>
+      job.jobId === 'evidence_refresh' || job.jobId === 'red_flag_scan'
+        ? { ...job, itemsProcessed: 0, lastResultSummary: job.jobId === 'evidence_refresh'
+            ? 'Simulation only: no external sources were scanned; no candidates inserted.'
+            : 'Simulation only: no external sources were scanned; no red-flag candidates drafted.' }
+        : job,
+    );
+    window.localStorage.setItem(purgeKey, '1');
+    this.persist();
   }
 
   public persist() {
