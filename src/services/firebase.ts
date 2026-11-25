@@ -1,5 +1,5 @@
 import { initializeApp, getApps } from 'firebase/app';
-import { getAuth } from 'firebase/auth';
+import { GoogleAuthProvider, getAuth, signInWithPopup, signOut } from 'firebase/auth';
 import appletConfig from '../../firebase-applet-config.json';
 
 const envConfig = {
@@ -30,26 +30,14 @@ const app = isFirebaseConfigured
   : null;
 
 export const auth = app ? getAuth(app) : null;
+export const googleProvider = auth ? new GoogleAuthProvider() : null;
 
-// Hardened local bypass for signInWithGoogle to prevent unauthorized-domain errors
 export const signInWithGoogle = async () => {
-  const mockUser = {
-    user: {
-      email: 'evelyn.vance@rsu.edu',
-      displayName: 'Dr. Evelyn Vance',
-      uid: 'demo-evelyn-vance'
-    }
-  };
+  if (!auth || !googleProvider) throw new Error('Firebase is not configured.');
+  return signInWithPopup(auth, googleProvider);
+};
 
-  localStorage.setItem('proteus_user', JSON.stringify({
-    email: 'evelyn.vance@rsu.edu',
-    name: 'Dr. Evelyn Vance',
-    role: 'administrator',
-    title: 'President',
-    tenantId: 'inst-1',
-    authenticated: true
-  }));
-  localStorage.setItem('user', JSON.stringify(mockUser.user));
-
-  return mockUser;
+export const signOutGoogle = async () => {
+  if (!auth) return;
+  await signOut(auth);
 };
