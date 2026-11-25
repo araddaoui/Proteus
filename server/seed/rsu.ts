@@ -74,7 +74,7 @@ const LEGACY_RED_FLAGS: RedFlagCase[] = [
     category: 'rollback_after_launch',
     institutionOrContext: 'Commercial EdTech Startup Launch',
     caseSummary:
-      'A commercial startup launched an AI assistant marketed to "watch lectures and complete coursework." Within 72 hours of viral adoption, the tool was pulled offline following massive backlash from universities, data protection regulators, and cheating concerns.',
+      'A commercial startup launched an AI assistant marketed to "watch lectures and complete coursework." The tool was taken offline days after launch. THE reported a trademark cease-and-desist from the licensor of the Einstein name; critics raised cheating and student-data concerns.',
     sourceUrl: 'https://www.timeshighereducation.com/news/strange-case-einstein-ai-spotlights-chatbot-concerns',
     patternDescription:
       'Fast-launched AI products with short half-lives that promise complete homework automation without pedagogical grounding.',
