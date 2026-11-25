@@ -31,8 +31,8 @@ const LEGACY_RED_FLAGS: RedFlagCase[] = [
     category: 'integrity_collapse',
     institutionOrContext: 'US Public University (Texas A&M)',
     caseSummary:
-      'A professor ran senior capstone essays through a popular GAI chatbot, asking if it wrote them. The chatbot falsely claimed authorship, leading to temporary diploma holds for graduating seniors until university leadership intervened to manually review and exonerate the students.',
-    sourceUrl: '',
+      'A professor ran senior capstone essays through a popular GAI chatbot, asking if it wrote them. The chatbot falsely claimed authorship. The university stated that no student failed or was barred from graduating; some received a temporary "X" (incomplete) and diplomas were briefly on hold during individual reviews.',
+    sourceUrl: 'https://www.rollingstone.com/culture/culture-features/texas-am-chatgpt-ai-professor-flunks-students-false-claims-1234736601/',
     patternDescription:
       'Using generative AI tools as authoritative plagiarism detectors despite known hallucination tendencies.',
     warningSigns: [
@@ -75,7 +75,7 @@ const LEGACY_RED_FLAGS: RedFlagCase[] = [
     institutionOrContext: 'Commercial EdTech Startup Launch',
     caseSummary:
       'A commercial startup launched an AI assistant marketed to "watch lectures and complete coursework." Within 72 hours of viral adoption, the tool was pulled offline following massive backlash from universities, data protection regulators, and cheating concerns.',
-    sourceUrl: '',
+    sourceUrl: 'https://www.timeshighereducation.com/news/strange-case-einstein-ai-spotlights-chatbot-concerns',
     patternDescription:
       'Fast-launched AI products with short half-lives that promise complete homework automation without pedagogical grounding.',
     warningSigns: [
@@ -116,7 +116,7 @@ const LEGACY_RED_FLAGS: RedFlagCase[] = [
     category: 'vendor_lock_in',
     institutionOrContext: 'Mid-Sized Private University Procurement',
     caseSummary:
-      'A university signed an exclusive contract with a GAI vendor, only to discover later that the contract granted the vendor perpetual rights to train proprietary models on student research papers and thesis submissions without explicit opt-in consent.',
+      'Illustrative pattern (not a documented case): a university signed an exclusive contract with a GAI vendor, only to discover later that the contract granted the vendor perpetual rights to train proprietary models on student research papers and thesis submissions without explicit opt-in consent.',
     sourceUrl: '',
     patternDescription:
       'Opaque vendor terms that turn institutional and student intellectual property into training data.',

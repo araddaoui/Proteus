@@ -217,8 +217,8 @@ export const RSU_CLAIMS: EvidenceClaim[] = [
     tenantId: 'inst-1',
     claimText:
       'A high-profile study claiming a 40% improvement in student writing from GAI assistance was retracted for flawed sample selection and undisclosed vendor co-authorship.',
-    sourceUrl: '',
-    sourceName: 'Source to be verified',
+    sourceUrl: 'https://futurism.com/artificial-intelligence/study-ai-good-for-students-retracted',
+    sourceName: 'Futurism',
     confidenceTier: 'peer_reviewed',
     datePublished: '2025-11-12',
     dateAdded: '2026-02-15',
@@ -259,9 +259,9 @@ export const RSU_CLAIMS: EvidenceClaim[] = [
     id: 'claim-r10',
     tenantId: 'inst-1',
     claimText:
-      'A national analysis found that state appropriations to regional public universities declined as a share of operating revenue over the last decade, intensifying pressure to consolidate programs.',
+      'Illustrative scenario: state appropriations to regional public universities declined as a share of operating revenue over the last decade, intensifying pressure to consolidate programs.',
     sourceUrl: '',
-    sourceName: 'Source to be verified',
+    sourceName: 'Illustrative source (sandbox)',
     confidenceTier: 'journalistic',
     datePublished: '2026-01-14',
     dateAdded: '2026-01-18',
@@ -1255,7 +1255,7 @@ export const RSU_EXTRA_RED_FLAGS: RedFlagCase[] = [
     category: 'financial_exposure',
     institutionOrContext: 'Regional Public University Portfolio Review',
     caseSummary:
-      'An opaque cost-per-credit model was used to justify rapid program closures. Faculty governance and the community perceived the tool as the decision-maker rather than an input, triggering censure votes, open-records requests, and legal challenges that delayed savings.',
+      'Illustrative pattern (not a documented case): an opaque cost-per-credit model was used to justify rapid program closures. Faculty governance and the community perceived the tool as the decision-maker rather than an input, triggering censure votes, open-records requests, and legal challenges that delayed savings.',
     sourceUrl: '',
     patternDescription: 'Treating a proprietary analytics score as authoritative for irreversible academic decisions.',
     warningSigns: [
@@ -1276,7 +1276,7 @@ export const RSU_EXTRA_RED_FLAGS: RedFlagCase[] = [
     category: 'mental_health_harm',
     institutionOrContext: 'Public University Predictive Advising Pilot',
     caseSummary:
-      'A predictive risk-scoring system labeled students as likely to stop out. Labels leaked into advising notes and eroded trust; students reported stigma and anxiety, and advisors spent more time managing alerts than meeting students.',
+      'Illustrative pattern (not a documented case): a predictive risk-scoring system labeled students as likely to stop out. Labels leaked into advising notes and eroded trust; students reported stigma and anxiety, and advisors spent more time managing alerts than meeting students.',
     sourceUrl: '',
     patternDescription: 'Automated risk labeling of students without human interpretation or consent safeguards.',
     warningSigns: [
@@ -1297,7 +1297,7 @@ export const RSU_EXTRA_RED_FLAGS: RedFlagCase[] = [
     category: 'overreliance',
     institutionOrContext: 'Large-Enrollment Public Sections',
     caseSummary:
-      'AI grading deployment in high-enrollment courses was used to justify reducing teaching-assistant hours, shifting costs to contingent staff while error-correction and appeal work flowed back to them unpaid, prompting grievances.',
+      'Illustrative pattern (not a documented case): AI grading deployment in high-enrollment courses was used to justify reducing teaching-assistant hours, shifting costs to contingent staff while error-correction and appeal work flowed back to them unpaid, prompting grievances.',
     sourceUrl: '',
     patternDescription: 'Using efficiency gains from automation to cut contingent labor without bargaining or oversight.',
     warningSigns: [
