@@ -17,10 +17,12 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isLoading: boolean;
   error: string | null;
+  needsInvite: boolean;
   isFirebaseConfigured: boolean;
   loginWithGoogle: () => Promise<{ success: boolean; error?: string }>;
   logout: () => Promise<void>;
   enterSandbox: () => void;
+  redeemInvite: (code: string) => Promise<{ success: boolean; error?: string }>;
   switchTenant: (tenantId: string) => void;
   refreshMe: () => Promise<void>;
   reauthenticate: () => Promise<void>;
@@ -91,6 +93,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [needsInvite, setNeedsInvite] = useState(false);
 
   useEffect(() => {
     if (!auth) { setIsLoading(false); return; }
@@ -103,16 +106,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           const res = await fetch('/api/v1/me', { headers: { Authorization: `Bearer ${t}` } });
           if (res.ok) {
             const body = await res.json();
-            const data = isRecord(body) && isRecord(body.data) ? body.data : body;
-            setUser(normalizeServerUser(data as Record<string, unknown>));
+            const payload = isRecord(body) && isRecord(body.data) ? body.data : body;
+            const userData = isRecord(payload.user) ? { ...payload.user, memberships: payload.memberships, isPlatformAdmin: payload.isPlatformAdmin } : payload;
+            setUser(normalizeServerUser(userData as Record<string, unknown>));
             setMode('signed_in');
+            setNeedsInvite(false);
             setError(null);
           } else {
             const body = await res.text();
             let msg = 'Unable to load your account.';
             try { const p = JSON.parse(body); if (p?.error?.message) msg = p.error.message; } catch {}
             if (res.status === 401) msg = 'Your session expired. Please sign in again.';
-            if (res.status === 403) msg = 'You do not have access. You may need an invite code.';
+            if (res.status === 403) { msg = 'You need an invite code to access Proteus.'; setNeedsInvite(true); }
             setError(msg);
             setUser(null);
           }
@@ -158,7 +163,40 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(null);
     setToken(null);
     setError(null);
+    setNeedsInvite(false);
   }, []);
+
+  const redeemInvite = useCallback(async (code: string) => {
+    if (mode !== 'signed_in') return { success: false, error: 'Not signed in.' };
+    if (!firebaseUser) return { success: false, error: 'Not signed in.' };
+    const t = await firebaseUser.getIdToken();
+    try {
+      const res = await fetch('/api/v1/invites/redeem', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` },
+        body: JSON.stringify({ code }),
+      });
+      const body = await res.text();
+      if (!res.ok) {
+        let msg = 'Redemption failed.';
+        try { const p = JSON.parse(body); if (p?.error?.message) msg = p.error.message; } catch {}
+        return { success: false, error: msg };
+      }
+      setNeedsInvite(false);
+      await (async () => {
+        const r = await fetch('/api/v1/me', { headers: { Authorization: `Bearer ${t}` } });
+        if (r.ok) {
+          const b = await r.json();
+          const payload = isRecord(b) && isRecord(b.data) ? b.data : b;
+          const userData = isRecord(payload.user) ? { ...payload.user, memberships: payload.memberships, isPlatformAdmin: payload.isPlatformAdmin } : payload;
+          setUser(normalizeServerUser(userData as Record<string, unknown>));
+        }
+      })();
+      return { success: true };
+    } catch {
+      return { success: false, error: 'Network error.' };
+    }
+  }, [mode, firebaseUser]);
 
   const getToken = useCallback(async (forceRefresh = false) => {
     if (mode !== 'signed_in' || !firebaseUser) return '';
@@ -221,18 +259,38 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     isAuthenticated: mode === 'signed_in' && user !== null,
     isLoading,
     error,
+    needsInvite,
     isFirebaseConfigured,
     loginWithGoogle,
     logout,
     enterSandbox,
+    redeemInvite,
     switchTenant: (tenantId: string) => {
       if (!user) return;
       const m = user.memberships.find((x) => x.tenantId === tenantId);
       if (!m) return;
       setUser({ ...user, tenantId: m.tenantId, role: toUiRole(m.role), title: m.title, capabilities: m.capabilities, governingBodyAffiliation: m.governingBodyAffiliation });
     },
-    refreshMe: async () => {},
-    reauthenticate: async () => { await logout(); },
+    refreshMe: async () => {
+      if (mode !== 'signed_in' || !firebaseUser) return;
+      const t = await firebaseUser.getIdToken();
+      setToken(t);
+      const res = await fetch('/api/v1/me', { headers: { Authorization: `Bearer ${t}` } });
+      if (res.ok) {
+        const body = await res.json();
+        const payload = isRecord(body) && isRecord(body.data) ? body.data : body;
+        const userData = isRecord(payload.user) ? { ...payload.user, memberships: payload.memberships, isPlatformAdmin: payload.isPlatformAdmin } : payload;
+        setUser(normalizeServerUser(userData as Record<string, unknown>));
+      }
+    },
+    reauthenticate: async () => {
+      if (!firebaseUser || !auth) return;
+      const { reauthenticateWithPopup, GoogleAuthProvider } = await import('firebase/auth');
+      const provider = new GoogleAuthProvider();
+      await reauthenticateWithPopup(firebaseUser, provider);
+      const t = await firebaseUser.getIdToken(true);
+      setToken(t);
+    },
     getToken,
     apiFetch,
     hasCapability: (cap: Capability) => user?.capabilities.includes(cap) ?? false,
@@ -243,7 +301,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     canTriggerJobs: user?.capabilities.includes('run_jobs') ?? false,
     canResetDemo: user?.capabilities.includes('reset_demo') ?? false,
     isStudent: user?.role === 'student',
-  }), [mode, user, firebaseUser, token, isLoading, error, loginWithGoogle, logout, enterSandbox, getToken, apiFetch]);
+  }), [mode, user, firebaseUser, token, isLoading, error, needsInvite, loginWithGoogle, logout, enterSandbox, redeemInvite, getToken, apiFetch]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
