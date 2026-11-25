@@ -690,7 +690,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
                 See How Proteus Would Handle Your Next AI Decision
               </h2>
               <p className="text-sm text-slate-300">
-                Sign in with your verified institutional account to enter the governance workspace.
+                Sign in with Google to enter the governance workspace, or explore the sandbox (no sign-in).
               </p>
             </div>
 

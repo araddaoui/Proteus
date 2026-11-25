@@ -1,11 +1,15 @@
-import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { AuthenticatedUser, Capability, MembershipInfo, TenantRole } from '../types/auth';
 import { resolveCapabilities, toUiRole } from '../types/auth';
-import { RSU_INSTITUTION, RSU_OVERLAY_PACK } from '../sandbox/rsuSeed';
+import { isFirebaseConfigured, auth, signInWithGoogle, signOutGoogle } from '../services/firebase';
+import { db } from '../services/db';
+
+type AuthMode = 'signed_in' | 'sandbox';
 
 interface AuthContextType {
+  mode: AuthMode;
   user: AuthenticatedUser | null;
-  firebaseUser: null;
+  firebaseUser: any;
   memberships: MembershipInfo[];
   activeTenantId: string | null;
   token: string | null;
@@ -14,8 +18,9 @@ interface AuthContextType {
   isLoading: boolean;
   error: string | null;
   isFirebaseConfigured: boolean;
-  loginWithGoogle: () => Promise<{ success: boolean }>;
+  loginWithGoogle: () => Promise<{ success: boolean; error?: string }>;
   logout: () => Promise<void>;
+  enterSandbox: () => void;
   switchTenant: (tenantId: string) => void;
   refreshMe: () => Promise<void>;
   reauthenticate: () => Promise<void>;
@@ -31,329 +36,220 @@ interface AuthContextType {
   isStudent: boolean;
 }
 
-type StoredUser = Record<string, unknown>;
-
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-function isRecord(value: unknown): value is StoredUser {
+function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function readSavedUser(): AuthenticatedUser | null {
-  if (typeof window === 'undefined') return null;
-
-  for (const key of ['proteus_user', 'user']) {
-    try {
-      const stored = localStorage.getItem(key);
-      if (!stored) continue;
-      const parsed: unknown = JSON.parse(stored);
-      if (isRecord(parsed)) return normalizeUser(parsed);
-    } catch (error) {
-      console.warn(`Could not read ${key} from localStorage.`, error);
-    }
-  }
-
-  return null;
-}
-
-function normalizeTenantRole(role: unknown, fallback: TenantRole): TenantRole {
-  switch (role) {
-    case 'tenant_admin':
-    case 'academic_leader':
-    case 'faculty':
-    case 'consultant':
-    case 'student':
-    case 'staff':
-      return role;
-    case 'leadership':
-    case 'administrator':
-    case 'high_admin':
-      return 'tenant_admin';
-    case 'program_director':
-      return 'academic_leader';
-    default:
-      return fallback;
-  }
-}
-
-function normalizeMembership(
-  stored: StoredUser,
-  fallbackRole: TenantRole,
-  fallbackTenantId: string,
-): MembershipInfo {
-  const tenantId =
-    typeof stored.tenantId === 'string' && stored.tenantId ? stored.tenantId : fallbackTenantId;
-  const role = normalizeTenantRole(stored.role, fallbackRole);
+function normalizeMembership(stored: Record<string, unknown>, fallbackRole: TenantRole, fallbackTenantId: string): MembershipInfo {
+  const tenantId = typeof stored.tenantId === 'string' && stored.tenantId ? stored.tenantId : fallbackTenantId;
+  const role = (typeof stored.role === 'string' ? stored.role : fallbackRole) as TenantRole;
   const storedCapabilities = Array.isArray(stored.capabilities)
-    ? stored.capabilities.filter((capability): capability is string => typeof capability === 'string')
+    ? stored.capabilities.filter((c): c is string => typeof c === 'string')
     : undefined;
-
   return {
-    id:
-      (typeof stored.membershipId === 'string' && stored.membershipId) ||
-      (typeof stored.id === 'string' && stored.id) ||
-      `${tenantId}:${role}`,
+    id: (typeof stored.membershipId === 'string' && stored.membershipId) || (typeof stored.id === 'string' && stored.id) || `${tenantId}:${role}`,
     tenantId,
-    institutionName:
-      typeof stored.institutionName === 'string' ? stored.institutionName : 'Ruritania State University',
-    institutionShortName:
-      typeof stored.institutionShortName === 'string' ? stored.institutionShortName : 'RSU',
+    institutionName: typeof stored.institutionName === 'string' ? stored.institutionName : 'Institution',
+    institutionShortName: typeof stored.institutionShortName === 'string' ? stored.institutionShortName : 'INST',
     role,
-    title: typeof stored.title === 'string' && stored.title ? stored.title : 'Executive',
-    governingBodyAffiliation:
-      typeof stored.governingBodyAffiliation === 'string' ? stored.governingBodyAffiliation : '',
+    title: typeof stored.title === 'string' && stored.title ? stored.title : 'Member',
+    governingBodyAffiliation: typeof stored.governingBodyAffiliation === 'string' ? stored.governingBodyAffiliation : '',
     capabilities: resolveCapabilities(role, storedCapabilities),
   };
 }
 
-function normalizeUser(stored: StoredUser): AuthenticatedUser {
-  const storedRole = typeof stored.role === 'string' ? stored.role : '';
-  const defaultRole = normalizeTenantRole(storedRole, 'tenant_admin');
-  const tenantId = typeof stored.tenantId === 'string' && stored.tenantId ? stored.tenantId : 'inst-1';
-  const name =
-    (typeof stored.name === 'string' && stored.name) ||
-    (typeof stored.displayName === 'string' && stored.displayName) ||
-    'User';
-  const savedMemberships = Array.isArray(stored.memberships)
-    ? stored.memberships.filter(isRecord)
+function normalizeServerUser(data: Record<string, unknown>): AuthenticatedUser {
+  const memberships = Array.isArray(data.memberships)
+    ? (data.memberships as Record<string, unknown>[]).map((m) =>
+        normalizeMembership(m, (data.role as TenantRole) || 'faculty', (data.tenantId as string) || 'inst-1'),
+      )
     : [];
-  const memberships = savedMemberships.length > 0
-    ? savedMemberships.map((membership) => normalizeMembership(membership, defaultRole, tenantId))
-    : ['inst-1', 'inst-2', 'inst-3'].map((id) => normalizeMembership(stored, defaultRole, id));
-  const membership = memberships.find((item) => item.tenantId === tenantId) || memberships[0];
-
+  const tenantId = typeof data.tenantId === 'string' && data.tenantId ? data.tenantId : (memberships[0]?.tenantId || 'inst-1');
+  const membership = memberships.find((m) => m.tenantId === tenantId) || memberships[0];
+  const role = (membership?.role || (typeof data.role === 'string' ? data.role : 'faculty')) as TenantRole;
   return {
-    uid:
-      (typeof stored.uid === 'string' && stored.uid) ||
-      (typeof stored.id === 'string' && stored.id) ||
-      'demo-uid',
-    email: typeof stored.email === 'string' ? stored.email : 'user@rsu.edu',
-    displayName: name,
-    ...(typeof stored.avatarUrl === 'string' ? { avatarUrl: stored.avatarUrl } : {}),
-    role: toUiRole(membership.role),
-    title: membership.title,
-    tenantId: membership.tenantId,
-    governingBodyAffiliation: membership.governingBodyAffiliation,
-    capabilities: membership.capabilities,
-    memberships,
-    isPlatformAdmin: stored.isPlatformAdmin === true || membership.role === 'tenant_admin',
+    uid: (typeof data.uid === 'string' && data.uid) || (typeof data.id === 'string' && data.id) || 'unknown',
+    email: typeof data.email === 'string' ? data.email : '',
+    displayName: (typeof data.displayName === 'string' && data.displayName) || (typeof data.name === 'string' && data.name) || 'User',
+    ...(typeof data.avatarUrl === 'string' ? { avatarUrl: data.avatarUrl } : {}),
+    role: toUiRole(role),
+    title: membership?.title || (typeof data.title === 'string' ? data.title : 'Member'),
+    tenantId,
+    governingBodyAffiliation: membership?.governingBodyAffiliation || (typeof data.governingBodyAffiliation === 'string' ? data.governingBodyAffiliation : ''),
+    capabilities: membership?.capabilities || resolveCapabilities(role),
+    memberships: memberships.length > 0 ? memberships : (membership ? [membership] : []),
+    isPlatformAdmin: data.isPlatformAdmin === true,
   };
 }
 
-import { db } from '../services/db';
-
-function localFallback(path: string, method: string, init?: RequestInit): unknown {
-  const pathname = path.split('?')[0].replace(/\/+$/, '') || '/';
-  
-  if (method === 'GET') {
-    if (pathname === '/kernel') return { kernel: { version: '1.0' } };
-    if (pathname === '/config') return { aiEnabled: false };
-    if (pathname === '/institutions') return db.institutions;
-    if (pathname.startsWith('/institutions/')) return db.institutions.find(i => i.id === pathname.split('/')[2]);
-    if (pathname === '/overlay-packs') return db.overlayPacks;
-    if (pathname.startsWith('/overlay-packs/')) return db.overlayPacks.find(p => p.id === pathname.split('/')[2]);
-
-    if (pathname === '/evidence') return db.evidenceClaims;
-    if (pathname === '/evidence/staging') return db.evidenceStaging;
-    if (pathname === '/decisions') return db.decisions;
-    if (pathname === '/decisions/scenarios') return db.scenarios;
-    if (pathname === '/decisions/stakeholders') return db.stakeholderImpacts;
-    if (pathname === '/predictions') return db.predictions;
-    if (pathname === '/red-flags') return db.redFlags;
-    if (pathname === '/inputs/pulse') return db.pulseSurveys;
-    if (pathname === '/inputs/shadow-ai') return db.shadowAiReports;
-    if (pathname === '/jobs') return db.jobStatuses;
-    if (pathname === '/admin/invites') return [];
-    if (pathname === '/admin/memberships') return [];
-    if (pathname === '/admin/audit') return [];
-  }
-  
-  if (method === 'POST') {
-    if (pathname === '/demo/reset') {
-      db.resetToBaseline();
-      return { success: true };
-    }
-    if (pathname === '/decisions') {
-      return db.addDecision(JSON.parse(init?.body as string));
-    }
-    if (pathname.startsWith('/decisions/') && pathname.endsWith('/signoff')) {
-      const id = pathname.split('/')[2];
-      const body = JSON.parse(init?.body as string);
-      return db.addGovernanceSignoff(id, body.role, body.status || 'approved', body.notes || 'signed', body.signerName);
-    }
-    if (pathname.startsWith('/decisions/') && pathname.endsWith('/scenarios')) {
-      const body = JSON.parse(init?.body as string);
-      return db.addScenarios(body.scenarios);
-    }
-    if (pathname === '/ai/draft-scenarios') {
-      return { scenarios: [] };
-    }
-    if (pathname === '/predictions') {
-      return db.addPrediction(JSON.parse(init?.body as string));
-    }
-    if (pathname === '/inputs/pulse') {
-      return db.addPulseSurvey(JSON.parse(init?.body as string));
-    }
-    if (pathname === '/inputs/shadow-ai') {
-      return db.addShadowAiReport(JSON.parse(init?.body as string));
-    }
-    if (pathname === '/jobs/run') {
-      const body = JSON.parse(init?.body as string);
-      return db.runJob(body.jobId);
-    }
-    if (pathname === '/evidence') {
-      const claim = JSON.parse(init?.body as string);
-      return db.addClaim(claim);
-    }
-    if (pathname.startsWith('/evidence/staging/') && pathname.endsWith('/approve')) {
-      const parts = pathname.split('/');
-      return db.approveStagingEvidence(parts[3], 'AdminUser');
-    }
-    if (pathname.startsWith('/evidence/staging/') && pathname.endsWith('/reject')) {
-      const parts = pathname.split('/');
-      const body = JSON.parse(init?.body as string);
-      db.rejectStagingEvidence(parts[3], body.reason || 'Rejected', 'AdminUser');
-      return { success: true };
-    }
-  }
-
-  if (method === 'PATCH') {
-    if (pathname.startsWith('/institutions/')) {
-      const id = pathname.split('/')[2];
-      const updates = JSON.parse(init?.body as string);
-      const inst = db.institutions.find(i => i.id === id);
-      if (inst) {
-        Object.assign(inst, updates);
-        return inst;
-      }
-    }
-    if (pathname.startsWith('/decisions/') && pathname.endsWith('/disposition')) {
-      const id = pathname.split('/')[2];
-      const updates = JSON.parse(init?.body as string);
-      return db.updateDecisionDisposition(id, updates.disposition, updates.notes, 'AdminUser');
-    }
-    if (pathname.startsWith('/decisions/') && pathname.endsWith('/recommended-action')) {
-      const id = pathname.split('/')[2];
-      const updates = JSON.parse(init?.body as string);
-      return db.updateDecisionRecommendedAction(id, updates.recommendedAction, updates.notes, 'AdminUser');
-    }
-    if (pathname.startsWith('/decisions/') && pathname.endsWith('/status')) {
-      const id = pathname.split('/')[2];
-      const updates = JSON.parse(init?.body as string);
-      return db.updateDecisionStatus(id, updates.status);
-    }
-    if (pathname.startsWith('/predictions/') && pathname.endsWith('/resolve')) {
-      const id = pathname.split('/')[2];
-      const updates = JSON.parse(init?.body as string);
-      return db.resolvePrediction(id, updates.resolutionStatus, updates.actualOutcome, updates.lessonsLearned);
-    }
-    // More could be added as needed
-  }
-
-  return { success: true, data: [], items: [] };
-}
-
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<AuthenticatedUser | null>(readSavedUser);
+  const [mode, setMode] = useState<AuthMode>('sandbox');
+  const [firebaseUser, setFirebaseUser] = useState<any>(null);
+  const [user, setUser] = useState<AuthenticatedUser | null>(null);
+  const [token, setToken] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!auth) { setIsLoading(false); return; }
+    const unsub = auth.onAuthStateChanged(async (fu) => {
+      setFirebaseUser(fu);
+      if (fu) {
+        try {
+          const t = await fu.getIdToken();
+          setToken(t);
+          const res = await fetch('/api/v1/me', { headers: { Authorization: `Bearer ${t}` } });
+          if (res.ok) {
+            const body = await res.json();
+            const data = isRecord(body) && isRecord(body.data) ? body.data : body;
+            setUser(normalizeServerUser(data as Record<string, unknown>));
+            setMode('signed_in');
+            setError(null);
+          } else {
+            const body = await res.text();
+            let msg = 'Unable to load your account.';
+            try { const p = JSON.parse(body); if (p?.error?.message) msg = p.error.message; } catch {}
+            if (res.status === 401) msg = 'Your session expired. Please sign in again.';
+            if (res.status === 403) msg = 'You do not have access. You may need an invite code.';
+            setError(msg);
+            setUser(null);
+          }
+        } catch {
+          setError('Unable to reach the server.');
+          setUser(null);
+        }
+      } else {
+        setToken(null);
+        setUser(null);
+        setMode('sandbox');
+        setError(null);
+      }
+      setIsLoading(false);
+    });
+    return () => unsub();
+  }, []);
 
   const loginWithGoogle = useCallback(async () => {
-    const savedUser = readSavedUser();
-    setUser(savedUser);
-    return { success: savedUser !== null };
+    if (!isFirebaseConfigured || !auth) {
+      return { success: false, error: 'Firebase is not configured. Use sandbox mode.' };
+    }
+    try {
+      await signInWithGoogle();
+      return { success: true };
+    } catch (e: any) {
+      const msg = e?.code === 'auth/popup-closed-by-user' ? 'Sign-in popup was closed.' : (e?.message || 'Sign-in failed.');
+      setError(msg);
+      return { success: false, error: msg };
+    }
   }, []);
 
   const logout = useCallback(async () => {
-    localStorage.removeItem('proteus_user');
-    localStorage.removeItem('user');
+    await signOutGoogle();
     setUser(null);
+    setToken(null);
+    setMode('sandbox');
+    setError(null);
   }, []);
 
-  const switchTenant = useCallback((tenantId: string) => {
-    if (!user || !tenantId) return;
-    const membership = user.memberships.find((item) => item.tenantId === tenantId);
-    if (!membership) {
-      console.warn(`Cannot switch to tenant ${tenantId}: no local membership exists.`);
-      return;
-    }
-    const nextUser = normalizeUser({
-      ...user,
-      tenantId,
-      role: membership.role,
-      title: membership.title,
-      capabilities: membership.capabilities,
-      membershipId: membership.id,
-    });
-    setUser(nextUser);
-    localStorage.setItem('proteus_user', JSON.stringify(nextUser));
-  }, [user]);
+  const enterSandbox = useCallback(() => {
+    setMode('sandbox');
+    setUser(null);
+    setToken(null);
+    setError(null);
+  }, []);
 
-  const getToken = useCallback(async () => user ? 'mock-token' : '', [user]);
+  const getToken = useCallback(async (forceRefresh = false) => {
+    if (mode !== 'signed_in' || !firebaseUser) return '';
+    const t = await firebaseUser.getIdToken(forceRefresh);
+    setToken(t);
+    return t;
+  }, [mode, firebaseUser]);
+
+  const localFallback = useCallback((path: string, method: string, init?: RequestInit): unknown => {
+    const pathname = path.split('?')[0].replace(/\/+$/, '') || '/';
+    if (method === 'GET') {
+      if (pathname === '/kernel') return { kernel: { version: '1.0' } };
+      if (pathname === '/config') return { aiEnabled: false };
+      if (pathname === '/institutions') return db.institutions;
+      if (pathname.startsWith('/institutions/')) return db.institutions.find((i: any) => i.id === pathname.split('/')[2]);
+      if (pathname === '/overlay-packs') return db.overlayPacks;
+      if (pathname.startsWith('/overlay-packs/')) return db.overlayPacks.find((p: any) => p.id === pathname.split('/')[2]);
+      if (pathname === '/evidence') return db.evidenceClaims;
+      if (pathname === '/evidence/staging') return db.evidenceStaging;
+      if (pathname === '/decisions') return db.decisions;
+      if (pathname === '/decisions/scenarios') return db.scenarios;
+      if (pathname === '/decisions/stakeholders') return db.stakeholderImpacts;
+      if (pathname === '/predictions') return db.predictions;
+      if (pathname === '/red-flags') return db.redFlags;
+      if (pathname === '/inputs/pulse') return db.pulseSurveys;
+      if (pathname === '/inputs/shadow-ai') return db.shadowAiReports;
+      if (pathname === '/jobs') return db.jobStatuses;
+    }
+    if (method === 'POST' && pathname === '/demo/reset') { db.resetToBaseline(); return { success: true }; }
+    return { success: true, data: [], items: [] };
+  }, []);
 
   const apiFetch = useCallback(async <T,>(path: string, init?: RequestInit): Promise<T> => {
-    const token = await getToken();
-    const headers = new Headers(init?.headers);
-    if (token) {
-      headers.set('Authorization', `Bearer ${token}`);
+    if (mode === 'sandbox') {
+      const method = (init?.method || 'GET').toUpperCase();
+      return localFallback(path, method, init) as T;
     }
-    if (init?.method && init.method !== 'GET' && !headers.has('Content-Type')) {
-      headers.set('Content-Type', 'application/json');
+    const t = await getToken();
+    const res = await fetch(path, { ...init, headers: { ...(init?.headers || {}), ...(t ? { Authorization: `Bearer ${t}` } : {}), ...((init?.method && init.method !== 'GET' && !(init?.headers as any)?.['Content-Type']) ? { 'Content-Type': 'application/json' } : {}) } });
+    const body = await res.text();
+    if (!res.ok) {
+      let code = `HTTP_${res.status}`;
+      let msg = res.statusText;
+      try { const p = JSON.parse(body); if (p?.error?.code) code = p.error.code; if (p?.error?.message) msg = p.error.message; } catch {}
+      throw new Error(`${code}: ${msg}`);
     }
-    
-    const response = await fetch(path, { ...init, headers });
-    const body = await response.text();
-    const contentType = response.headers.get('content-type') || '';
-    if (/text\/html/i.test(contentType) || /^\s*<!doctype\s+html/i.test(body)) {
-      console.warn(`API request ${init?.method || 'GET'} ${path} returned HTML; using a local development fallback.`);
-      return localFallback(path, (init?.method || 'GET').toUpperCase(), init) as T;
-    }
-    
+    if (!body) return null as T;
     const parsed = JSON.parse(body);
     return (parsed && parsed.data !== undefined ? parsed.data : parsed) as T;
-  }, [getToken]);
-
-  const hasCapability = useCallback(
-    (capability: Capability) => user?.capabilities.includes(capability) ?? false,
-    [user],
-  );
+  }, [mode, getToken, localFallback]);
 
   const value = useMemo<AuthContextType>(() => ({
+    mode,
     user,
-    firebaseUser: null,
+    firebaseUser,
     memberships: user?.memberships ?? [],
     activeTenantId: user?.tenantId ?? null,
-    token: user ? 'mock-token' : null,
-    isLoggedIn: user !== null,
-    isAuthenticated: user !== null,
-    isLoading: false,
-    error: null,
-    isFirebaseConfigured: false,
+    token,
+    isLoggedIn: mode === 'signed_in' && user !== null,
+    isAuthenticated: mode === 'signed_in' && user !== null,
+    isLoading,
+    error,
+    isFirebaseConfigured,
     loginWithGoogle,
     logout,
-    switchTenant,
-    refreshMe: async () => {
-      const savedUser = readSavedUser();
-      setUser(savedUser);
+    enterSandbox,
+    switchTenant: (tenantId: string) => {
+      if (!user) return;
+      const m = user.memberships.find((x) => x.tenantId === tenantId);
+      if (!m) return;
+      setUser({ ...user, tenantId: m.tenantId, role: toUiRole(m.role), title: m.title, capabilities: m.capabilities, governingBodyAffiliation: m.governingBodyAffiliation });
     },
-    reauthenticate: async () => {
-      await logout();
-    },
+    refreshMe: async () => {},
+    reauthenticate: async () => { await logout(); },
     getToken,
     apiFetch,
-    hasCapability,
-    canAcademicSignoff: hasCapability('sign_academic'),
-    canAdministrativeSignoff: hasCapability('sign_administrative'),
-    canManageDecisions: hasCapability('edit_decisions'),
-    canReviewEvidence: hasCapability('read_evidence'),
-    canTriggerJobs: hasCapability('run_jobs'),
-    canResetDemo: hasCapability('reset_demo'),
+    hasCapability: (cap: Capability) => user?.capabilities.includes(cap) ?? false,
+    canAcademicSignoff: user?.capabilities.includes('sign_academic') ?? false,
+    canAdministrativeSignoff: user?.capabilities.includes('sign_administrative') ?? false,
+    canManageDecisions: user?.capabilities.includes('edit_decisions') ?? false,
+    canReviewEvidence: user?.capabilities.includes('read_evidence') ?? false,
+    canTriggerJobs: user?.capabilities.includes('run_jobs') ?? false,
+    canResetDemo: user?.capabilities.includes('reset_demo') ?? false,
     isStudent: user?.role === 'student',
-  }), [apiFetch, hasCapability, loginWithGoogle, logout, switchTenant, user]);
+  }), [mode, user, firebaseUser, token, isLoading, error, loginWithGoogle, logout, enterSandbox, getToken, apiFetch]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
-  if (!context) throw new Error('useAuth must be used within an AuthProvider');
+  if (!context) throw new Error('useAuth must be within AuthProvider');
   return context;
 };
