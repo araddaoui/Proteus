@@ -55,6 +55,13 @@ Sign-in uses verified Firebase authentication with Google. A user gains access o
 
 **Not yet real:** client sign-in is a browser-only sandbox stub (all visitors are signed in as a mock "Dr. Evelyn Vance, President" with a mock token the server would reject); the `evidence_refresh` and `red_flag_scan` jobs are simulations that scan no external sources; the dashboard evaluator and dossier Final Tests are keyword pre-screens, not assessments.
 
+## Admin bootstrap (first platform admin)
+
+1. Create a Firebase user via Google sign-in.
+2. Insert a platform admin membership directly in Postgres (or use a one-off script) for that user's UID.
+3. Create a tenant row for the pilot institution.
+4. Create an invite code via `POST /api/v1/invites/codes` with the admin token.
+
 ## Quality checks
 ```bash
 npm run lint
