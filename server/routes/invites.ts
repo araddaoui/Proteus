@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { randomUUID } from 'node:crypto';
-import { and, eq, gt, isNull, or } from 'drizzle-orm';
+import { and, eq, gt, isNull, or, sql } from 'drizzle-orm';
 import { getDb } from '../db/client.js';
 import { inviteRedemptions, invites, memberships } from '../db/schema.js';
 import { actorFrom, requireAuth } from '../middleware/auth.js';
@@ -17,21 +17,35 @@ inviteRouter.post(
     const input = inviteRedeemSchema.parse(req.body);
     const code = input.code.trim();
 
-    const [invite] = await getDb()
-      .select()
-      .from(invites)
-      .where(and(eq(invites.code, code), eq(invites.status, 'pending')))
-      .limit(1);
+    const result = await getDb().transaction(async (tx) => {
+      const [invite] = await tx
+        .select()
+        .from(invites)
+        .where(and(eq(invites.code, code), eq(invites.status, 'pending')))
+        .limit(1)
+        .for('update');
 
-    if (!invite) throw new AppError(404, 'NOT_FOUND', 'Invalid or expired invite code.');
-    if (invite.expiresAt && invite.expiresAt.getTime() < Date.now()) {
-      throw new AppError(410, 'EXPIRED', 'This invite code has expired.');
-    }
-    if ((invite.usedCount || 0) >= (invite.maxUses || 1)) {
-      throw new AppError(409, 'EXHAUSTED', 'This invite code has already been used.');
-    }
+      if (!invite) throw new AppError(404, 'NOT_FOUND', 'Invalid or expired invite code.');
+      if (invite.expiresAt && invite.expiresAt.getTime() < Date.now()) {
+        throw new AppError(410, 'EXPIRED', 'This invite code has expired.');
+      }
 
-    await getDb().transaction(async (tx) => {
+      const updated = await tx
+        .update(invites)
+        .set({
+          status: (invite.usedCount || 0) + 1 >= (invite.maxUses || 1) ? 'accepted' : invite.status,
+          acceptedByUid: req.auth!.user.uid,
+          acceptedAt: new Date(),
+          usedCount: sql`${invites.usedCount} + 1`,
+          updatedAt: new Date(),
+        })
+        .where(and(eq(invites.id, invite.id), sql`${invites.usedCount} < ${invites.maxUses}`))
+        .returning();
+
+      if (updated.length === 0) {
+        throw new AppError(409, 'EXHAUSTED', 'This invite code has already been used.');
+      }
+
       await createMembership({
         uid: req.auth!.user.uid,
         tenantId: invite.tenantId,
@@ -41,17 +55,6 @@ inviteRouter.post(
         capabilities: invite.capabilities,
         isEvaluator: invite.isEvaluator ?? true,
       });
-
-      await tx
-        .update(invites)
-        .set({
-          status: (invite.usedCount || 0) + 1 >= (invite.maxUses || 1) ? 'accepted' : invite.status,
-          acceptedByUid: req.auth!.user.uid,
-          acceptedAt: new Date(),
-          usedCount: (invite.usedCount || 0) + 1,
-          updatedAt: new Date(),
-        })
-        .where(eq(invites.id, invite.id));
 
       await tx.insert(inviteRedemptions).values({
         id: randomUUID(),
@@ -68,10 +71,12 @@ inviteRouter.post(
         action: 'invite.redeem',
         targetType: 'invite',
         targetId: invite.id,
-        metadata: { code },
+        metadata: {},
       });
+
+      return { tenantId: invite.tenantId, role: invite.role, isEvaluator: invite.isEvaluator ?? true };
     });
 
-    res.json({ data: { tenantId: invite.tenantId, role: invite.role, isEvaluator: invite.isEvaluator ?? true } });
+    res.json({ data: result });
   }),
 );

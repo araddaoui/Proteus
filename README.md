@@ -55,6 +55,21 @@ Sign-in uses verified Firebase authentication with Google. A user gains access o
 
 **Not yet real:** client sign-in is a browser-only sandbox stub (all visitors are signed in as a mock "Dr. Evelyn Vance, President" with a mock token the server would reject); the `evidence_refresh` and `red_flag_scan` jobs are simulations that scan no external sources; the dashboard evaluator and dossier Final Tests are keyword pre-screens, not assessments.
 
+## Admin bootstrap (first platform admin)
+
+1. Create a Firebase user via Google sign-in.
+2. Insert a platform admin membership directly in Postgres (or use a one-off script) for that user's UID.
+3. Create a tenant row for the pilot institution.
+4. Create an invite code via `POST /api/v1/invites/codes` with the admin token.
+
+## MFA and test database
+
+### MFA method analysis
+`REQUIRE_MFA_CLAIM` is enforced in `requireRecentAuth` (server/middleware/auth.ts). It checks `firebase.sign_in_second_factor` on the decoded ID token. This claim is only populated when the user authenticates through Firebase's own multi-factor flow (SMS or TOTP enrolled in Firebase Auth). Signing in with Google OAuth alone does **not** set this claim, even if the Google account has 2-Step Verification enabled. Before setting `REQUIRE_MFA_CLAIM=true` in production, decide whether pilot users will enroll Firebase MFA or whether Google's native 2FA is sufficient.
+
+### Test database proposal (lightest approach)
+Use a local PostgreSQL instance (or Docker `postgres:16`) with a separate `proteus_test` database. Tests run migrations against it, seed via `db:seed` with `DEMO_MODE=true`, and truncate tables between tests. No new infrastructure beyond a local Postgres. Confirm before adding CI integration.
+
 ## Quality checks
 ```bash
 npm run lint

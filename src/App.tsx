@@ -60,9 +60,11 @@ function usePathname(): string {
 function ProteusRoot() {
   const pathname = usePathname();
   const legalDoc = getLegalDocForPath(pathname);
-  const { user, isLoggedIn, isLoading, memberships, logout } = useAuth();
+  const { user, isLoggedIn, isLoading, memberships, logout, mode, needsInvite, redeemInvite } = useAuth();
   const [view, setView] = useState<'landing' | 'workspace'>('landing');
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [inviteCode, setInviteCode] = useState('');
+  const [inviteError, setInviteError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isLoading && isLoggedIn && memberships.length > 0) setView('workspace');
@@ -87,6 +89,42 @@ function ProteusRoot() {
           isLoggedIn={isLoggedIn}
           currentUser={user}
         />
+      )}
+
+      {mode === 'sandbox' && view === 'workspace' && (
+        <div className="fixed top-0 left-0 right-0 z-50 bg-amber-500 text-amber-950 text-center text-xs font-bold py-1.5 px-4">
+          Sandbox: simulated data stored in your browser
+        </div>
+      )}
+
+      {needsInvite && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
+          <div className="bg-white rounded-2xl p-6 w-full max-w-sm space-y-4 shadow-xl">
+            <h2 className="text-lg font-bold text-slate-900">Enter Invite Code</h2>
+            <p className="text-xs text-slate-500">You need an invite code to access Proteus.</p>
+            <input
+              value={inviteCode}
+              onChange={(e) => setInviteCode(e.target.value)}
+              placeholder="Invite code"
+              className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
+            />
+            {inviteError && <p className="text-xs text-rose-600">{inviteError}</p>}
+            <button
+              onClick={async () => {
+                setInviteError(null);
+                const r = await redeemInvite(inviteCode);
+                if (!r.success) setInviteError(r.error || 'Failed');
+                else setInviteCode('');
+              }}
+              className="w-full bg-indigo-600 text-white text-sm font-bold py-2 rounded-lg"
+            >
+              Redeem
+            </button>
+            <button onClick={logout} className="w-full text-xs text-slate-500 py-1">
+              Sign out
+            </button>
+          </div>
+        </div>
       )}
 
       {view === 'workspace' &&
