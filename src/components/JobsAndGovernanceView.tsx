@@ -53,15 +53,22 @@ export const JobsAndGovernanceView: React.FC<JobsAndGovernanceViewProps> = ({
             <div key={job.jobId} className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4 shadow-sm flex flex-col justify-between">
               <div className="space-y-3">
                 <div className="flex justify-between items-start">
-                  <span
-                    className={`text-[10px] font-mono font-bold uppercase px-2.5 py-0.5 rounded ${
-                      isSemi
-                        ? 'bg-amber-50 text-amber-800 border border-amber-200'
-                        : 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                    }`}
-                  >
-                    {isSemi ? 'Semi-Automated (Human Staging Queue)' : 'Fully Automated (Date Audit)'}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`text-[10px] font-mono font-bold uppercase px-2.5 py-0.5 rounded ${
+                        isSemi
+                          ? 'bg-amber-50 text-amber-800 border border-amber-200'
+                          : 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                      }`}
+                    >
+                      {isSemi ? 'Semi-Automated (Human Staging Queue)' : 'Fully Automated (Date Audit)'}
+                    </span>
+                    {(job.jobId === 'evidence_refresh' || job.jobId === 'red_flag_scan') && (
+                      <span className="text-[10px] font-mono font-bold uppercase px-2.5 py-0.5 rounded bg-rose-50 text-rose-800 border border-rose-200">
+                        Simulation
+                      </span>
+                    )}
+                  </div>
                   <span className="text-[11px] font-mono font-bold text-slate-500">Items: {job.itemsProcessed}</span>
                 </div>
 

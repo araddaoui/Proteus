@@ -31,9 +31,8 @@ const LEGACY_RED_FLAGS: RedFlagCase[] = [
     category: 'integrity_collapse',
     institutionOrContext: 'US Public University (Texas A&M)',
     caseSummary:
-      'A professor ran senior capstone essays through a popular GAI chatbot, asking if it wrote them. The chatbot falsely claimed authorship, leading to temporary diploma holds for graduating seniors until university leadership intervened to manually review and exonerate the students.',
-    sourceUrl:
-      'https://www.rollingstone.com/culture/culture-news/texas-am-chatgpt-ai-professor-flunk-graduates-1234737233/',
+      'A professor ran senior capstone essays through a popular GAI chatbot, asking if it wrote them. The chatbot falsely claimed authorship. The university stated that no student failed or was barred from graduating; some received a temporary "X" (incomplete) and diplomas were briefly on hold during individual reviews.',
+    sourceUrl: 'https://www.rollingstone.com/culture/culture-features/texas-am-chatgpt-ai-professor-flunks-students-false-claims-1234736601/',
     patternDescription:
       'Using generative AI tools as authoritative plagiarism detectors despite known hallucination tendencies.',
     warningSigns: [
@@ -75,8 +74,8 @@ const LEGACY_RED_FLAGS: RedFlagCase[] = [
     category: 'rollback_after_launch',
     institutionOrContext: 'Commercial EdTech Startup Launch',
     caseSummary:
-      'A commercial startup launched an AI assistant marketed to "watch lectures and complete coursework." Within 72 hours of viral adoption, the tool was pulled offline following massive backlash from universities, data protection regulators, and cheating concerns.',
-    sourceUrl: 'https://www.wired.com/story/ai-homework-tool-pulled-backlash/',
+      'A commercial startup launched an AI assistant marketed to "watch lectures and complete coursework." The tool was taken offline days after launch. THE reported a trademark cease-and-desist from the licensor of the Einstein name; critics raised cheating and student-data concerns.',
+    sourceUrl: 'https://www.timeshighereducation.com/news/strange-case-einstein-ai-spotlights-chatbot-concerns',
     patternDescription:
       'Fast-launched AI products with short half-lives that promise complete homework automation without pedagogical grounding.',
     warningSigns: [
@@ -117,8 +116,8 @@ const LEGACY_RED_FLAGS: RedFlagCase[] = [
     category: 'vendor_lock_in',
     institutionOrContext: 'Mid-Sized Private University Procurement',
     caseSummary:
-      'A university signed an exclusive contract with a GAI vendor, only to discover later that the contract granted the vendor perpetual rights to train proprietary models on student research papers and thesis submissions without explicit opt-in consent.',
-    sourceUrl: 'https://www.eff.org/deeplinks/student-privacy-ai-contracts',
+      'Illustrative pattern (not a documented case): a university signed an exclusive contract with a GAI vendor, only to discover later that the contract granted the vendor perpetual rights to train proprietary models on student research papers and thesis submissions without explicit opt-in consent.',
+    sourceUrl: '',
     patternDescription:
       'Opaque vendor terms that turn institutional and student intellectual property into training data.',
     warningSigns: [
@@ -141,10 +140,10 @@ const BASE_JOBS = [
     autonomyLevel: 'semi_automated',
     lastRunAt: '2026-08-07T04:00:00Z',
     nextRunDueAt: '2026-08-14T04:00:00Z',
-    itemsProcessed: 12,
+    itemsProcessed: 0,
     status: 'idle' as const,
     lastResultSummary:
-      'Processed 12 source feeds (EDUCAUSE, UNESCO, THE, Retraction Watch). Created 2 candidates in Evidence Staging for human review.',
+      'Simulation only: no external sources were scanned; no candidates inserted.',
   },
   {
     jobId: 'prediction_reconciliation' as const,
@@ -163,10 +162,10 @@ const BASE_JOBS = [
     autonomyLevel: 'semi_automated',
     lastRunAt: '2026-08-01T00:00:00Z',
     nextRunDueAt: '2026-09-01T00:00:00Z',
-    itemsProcessed: 8,
+    itemsProcessed: 0,
     status: 'idle' as const,
     lastResultSummary:
-      'Scanned legal/educational failure report feeds. 0 new red-flag candidates drafted.',
+      'Simulation only: no external sources were scanned; no red-flag candidates drafted.',
   },
 ];
 

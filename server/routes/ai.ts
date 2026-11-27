@@ -28,7 +28,7 @@ function buildDeterministicScenarios(decisionTitle: string) {
       nonTechDrivers: {
         demographics: 'Traditional undergraduate preferences',
         economics: 'Low cost pilot ($5k budget)',
-        policy: 'Complies fully with FERPA',
+        policy: 'Assumes FERPA compliance review',
         geopolitics: 'Domestic server hosting',
       },
       reversibilityRating: 5,
@@ -39,7 +39,7 @@ function buildDeterministicScenarios(decisionTitle: string) {
       scenarioType: 'moderate',
       title: '[Deterministic] Hybrid Co-Pilot Deployment',
       description: `Integrate ${decisionTitle} to assist human instructors with initial draft analysis, requiring instructor approval for all scores.`,
-      keyAssumptions: ['Reduces instructor prep time by 25%', 'Human approval gate mandatory'],
+      keyAssumptions: ['May reduce instructor prep time (unverified assumption)', 'Human approval gate mandatory'],
       nonTechDrivers: {
         demographics: 'Rising class enrollments',
         economics: 'Moderate subscription cost',

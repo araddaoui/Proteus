@@ -15,6 +15,7 @@ import {
   InstitutionalDiagnosticItem,
 } from '../types/index.js';
 import { buildRsuBaseline } from '../sandbox/rsuSeed.js';
+import { deriveTouchesEnrollmentOrGrading } from '../lib/enrollmentGate.js';
 
 // Deep clone so the live database never shares mutable references with the
 // RSU baseline module constants. Mutating a seeded record (e.g. setting a
@@ -238,9 +239,9 @@ const BASE_JOB_STATUSES: JobExecutionStatus[] = [
     autonomyLevel: 'semi_automated',
     lastRunAt: '2026-08-07T04:00:00Z',
     nextRunDueAt: '2026-08-14T04:00:00Z',
-    itemsProcessed: 12,
+    itemsProcessed: 0,
     status: 'idle',
-    lastResultSummary: 'Processed 12 source feeds (EDUCAUSE, UNESCO, THE, Retraction Watch). Created 2 candidates in Evidence Staging for human review.',
+    lastResultSummary: 'Simulation only: no external sources were scanned; no candidates inserted.',
   },
   {
     jobId: 'prediction_reconciliation',
@@ -258,9 +259,9 @@ const BASE_JOB_STATUSES: JobExecutionStatus[] = [
     autonomyLevel: 'semi_automated',
     lastRunAt: '2026-08-01T00:00:00Z',
     nextRunDueAt: '2026-09-01T00:00:00Z',
-    itemsProcessed: 8,
+    itemsProcessed: 0,
     status: 'idle',
-    lastResultSummary: 'Scanned legal/educational failure report feeds. 0 new red-flag candidates drafted.',
+    lastResultSummary: 'Simulation only: no external sources were scanned; no red-flag candidates drafted.',
   },
 ];
 
@@ -396,12 +397,36 @@ export class RelationalDatabase {
           if (data.predictions && Array.isArray(data.predictions)) this.predictions = data.predictions;
           if (data.pulseSurveys && Array.isArray(data.pulseSurveys)) this.pulseSurveys = data.pulseSurveys;
           if (data.shadowAiReports && Array.isArray(data.shadowAiReports)) this.shadowAiReports = data.shadowAiReports;
-          if (data.diagnosticItems && typeof data.diagnosticItems === 'object') this.diagnosticItems = data.diagnosticItems;
-        }
+           if (data.diagnosticItems && typeof data.diagnosticItems === 'object') this.diagnosticItems = data.diagnosticItems;
+           this.cleanupLegacyAutomatedScanData();
+         }
       }
     } catch (err) {
       console.warn('Failed to load DB from local storage, continuing with in-memory seed:', err);
     }
+  }
+
+  private cleanupLegacyAutomatedScanData() {
+    if (typeof window === 'undefined' || !window.localStorage) return;
+    const purgeKey = 'proteus_purge_automated_scan_v1';
+    if (window.localStorage.getItem(purgeKey)) return;
+    const isLegacy = (value: string) =>
+      /Automated Scan|76% of CIOs|ai-horizon-report/i.test(value);
+    this.evidenceStaging = this.evidenceStaging.filter(
+      (item) => !isLegacy(`${item.claimText} ${item.sourceUrl}`),
+    );
+    this.evidenceClaims = this.evidenceClaims.filter(
+      (claim) => !isLegacy(`${claim.claimText} ${claim.sourceUrl}`),
+    );
+    this.jobStatuses = this.jobStatuses.map((job) =>
+      job.jobId === 'evidence_refresh' || job.jobId === 'red_flag_scan'
+        ? { ...job, itemsProcessed: 0, lastResultSummary: job.jobId === 'evidence_refresh'
+            ? 'Simulation only: no external sources were scanned; no candidates inserted.'
+            : 'Simulation only: no external sources were scanned; no red-flag candidates drafted.' }
+        : job,
+    );
+    window.localStorage.setItem(purgeKey, '1');
+    this.persist();
   }
 
   public persist() {
@@ -469,6 +494,7 @@ export class RelationalDatabase {
   addDecision(decision: Omit<DecisionRecord, 'id' | 'createdAt' | 'updatedAt'>): DecisionRecord {
     const newDec: DecisionRecord = {
       ...decision,
+      touchesEnrollmentOrGrading: deriveTouchesEnrollmentOrGrading(decision.touchesEnrollmentOrGrading, decision.domain),
       id: `dec-${Date.now()}`,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
@@ -771,27 +797,13 @@ export class RelationalDatabase {
     const now = new Date();
 
     if (jobId === 'evidence_refresh') {
-      const newStaging: EvidenceStagingItem = {
-        id: `stage-${Date.now()}`,
-        tenantId: 'inst-1',
-        claimText: `Automated Scan (${now.toLocaleDateString()}): New EDUCAUSE briefing notes 76% of CIOs prioritizing AI ethics reviews over automated Proctoring tools.`,
-        sourceUrl: 'https://library.educause.edu/resources/2026/1/ai-horizon-report',
-        sourceName: 'EDUCAUSE Horizon Watch 2026',
-        confidenceTier: 'journalistic',
-        datePublished: now.toISOString().split('T')[0],
-        discoveredAt: now.toISOString(),
-        status: 'pending_review'
-      };
-      this.evidenceStaging.unshift(newStaging);
-      job.itemsProcessed += 1;
-      job.lastResultSummary = `Scanned watchlist domains. Inserted 1 candidate entry into Evidence Staging. Human approval required before live ledger entry.`;
+      job.lastResultSummary = 'Simulation only: no external sources were scanned; no candidates inserted.';
     } else if (jobId === 'prediction_reconciliation') {
       const pastDue = this.predictions.filter(p => p.resolutionStatus === 'pending' && new Date(p.targetDate) <= now);
       job.itemsProcessed = pastDue.length;
       job.lastResultSummary = `Reconciliation completed. Found ${pastDue.length} past-due predictions requiring user resolution. Dispatched notification logs.`;
     } else if (jobId === 'red_flag_scan') {
-      job.itemsProcessed = 1;
-      job.lastResultSummary = `Scanned international academic governance feeds. Zero critical red-flag breaches found in past 30 days.`;
+      job.lastResultSummary = 'Simulation only: no external sources were scanned; no red-flag candidates drafted.';
     }
 
     job.lastRunAt = now.toISOString();

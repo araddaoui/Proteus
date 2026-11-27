@@ -1241,26 +1241,12 @@ export async function runJob(
     if (!job) throw Object.assign(new Error('Job not found'), { status: 404, code: 'NOT_FOUND' });
 
     const now = new Date();
-    if (jobId === 'evidence_refresh') {
-      await tx.insert(evidenceStaging).values({
-        id: `stage-${randomUUID()}`,
-        tenantId,
-        claimText: `Automated Scan (${now.toLocaleDateString()}): New EDUCAUSE briefing notes 76% of CIOs prioritizing AI ethics reviews over automated proctoring tools.`,
-        sourceUrl: 'https://library.educause.edu/resources/2026/1/ai-horizon-report',
-        sourceName: 'EDUCAUSE Horizon Watch 2026',
-        confidenceTier: 'journalistic',
-        datePublished: now.toISOString().slice(0, 10),
-        discoveredAt: now.toISOString(),
-        status: 'pending_review',
-      });
-    }
 
     let itemsProcessed = job.itemsProcessed;
     let lastResultSummary = job.lastResultSummary;
     if (jobId === 'evidence_refresh') {
-      itemsProcessed += 1;
-      lastResultSummary =
-        'Scanned watchlist domains. Inserted 1 candidate entry into Evidence Staging. Human approval required before live ledger entry.';
+      itemsProcessed = job.itemsProcessed;
+      lastResultSummary = 'Simulation only: no external sources were scanned; no candidates inserted.';
     } else if (jobId === 'prediction_reconciliation') {
       const pending = await tx.select().from(predictions).where(eq(predictions.tenantId, tenantId));
       itemsProcessed = pending.filter(
@@ -1268,8 +1254,8 @@ export async function runJob(
       ).length;
       lastResultSummary = `Reconciliation completed. Found ${itemsProcessed} past-due predictions requiring user resolution.`;
     } else {
-      itemsProcessed = 1;
-      lastResultSummary = 'Scanned international academic governance feeds. Zero critical red-flag breaches found in past 30 days.';
+      itemsProcessed = job.itemsProcessed;
+      lastResultSummary = 'Simulation only: no external sources were scanned; no red-flag candidates drafted.';
     }
 
     const [row] = await tx

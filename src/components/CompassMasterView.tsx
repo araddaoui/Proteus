@@ -512,9 +512,11 @@ export const CompassMasterView: React.FC<CompassMasterViewProps> = ({
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {(auditResults ? auditResults.finalTestResults : kernel.finalTestRubric).map((test: any, idx) => {
-                const status = test.status || 'passed';
+                const status = test.status || 'not_considered';
                 const isFail = status === 'failed_deliberation_required';
                 const isWarn = status === 'warning_surfaced';
+                 const isAttention = status === 'attention_suggested';
+                 const isNotConsidered = status === 'not_considered';
 
                 return (
                   <div
@@ -539,10 +541,10 @@ export const CompassMasterView: React.FC<CompassMasterViewProps> = ({
                                 ? 'bg-red-100 text-red-800 border border-red-200'
                                 : isWarn
                                 ? 'bg-amber-100 text-amber-800 border border-amber-200'
-                                : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                                : isAttention ? 'bg-amber-100 text-amber-800 border border-amber-200' : 'bg-slate-100 text-slate-700 border border-slate-200'
                             }`}
                           >
-                            {isFail ? 'Deliberation Required' : isWarn ? 'Trade-Off Surfaced' : 'Passed'}
+                            {isFail ? 'Deliberation Required' : isWarn ? 'Trade-Off Surfaced' : isAttention ? 'Attention suggested' : 'Not yet considered'}
                           </span>
                         ) : (
                           <span className="text-[10px] font-mono text-slate-400 font-medium">Standard</span>

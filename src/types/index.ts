@@ -130,8 +130,8 @@ export interface AuditDossierData {
   finalTestResults: FinalTestAuditEntry[];
   evidenceArchitecture: {
     claimedAssumptions: string[];
-    verifiedEvidence: string[];
-    counterEvidence: string[];
+    ledgerEvidence: string[];
+    documentedFailurePatterns: string[];
     epistemicStatus: string;
   };
   governanceCertification: {
@@ -318,7 +318,7 @@ export interface FinalTestAuditEntry {
   id: string;
   title: string;
   question: string;
-  status: 'passed' | 'warning_surfaced' | 'failed_deliberation_required';
+  status: 'passed' | 'warning_surfaced' | 'failed_deliberation_required' | 'not_considered' | 'attention_suggested';
   tradeoffNotes: string;
 }
 

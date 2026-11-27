@@ -20,7 +20,7 @@ The system's **one-sentence mission**:
 - **Red-Flag Library**: Catalog of AI implementation risks with mitigation guidance.
 - **Shadow AI Reporting**: Grassroots mechanism for faculty and students to report unapproved AI tools.
 - **Prediction Tracker**: Living record of AI outcome predictions with reconciliation workflows.
-- **Governance Jobs**: Automated compliance scanning, red-flag detection, and kernel evaluation runs.
+- **Governance Jobs**: Two scheduled jobs are simulations only (no external sources scanned); prediction reconciliation is real. Kernel evaluation runs are keyword pre-screens, not assessments.
 
 ## Features
 - Executive governance, institutional profiles, and overlay compliance packs.
@@ -48,6 +48,12 @@ The client proxies `/api` to `http://localhost:3000` in development.
 
 ## Authentication
 Sign-in uses verified Firebase authentication with Google. A user gains access only after an institutional invite addressed to their verified email is claimed; roles and capabilities come from Postgres memberships and are never accepted from the client. Governance signoffs require a recent reauthentication and, when `REQUIRE_MFA_CLAIM=true`, an MFA claim.
+
+## Current status
+
+**Real today:** server-side identity verification, tenant data isolation, dual signoff gates, audit logging, and Postgres persistence.
+
+**Not yet real:** client sign-in is a browser-only sandbox stub (all visitors are signed in as a mock "Dr. Evelyn Vance, President" with a mock token the server would reject); the `evidence_refresh` and `red_flag_scan` jobs are simulations that scan no external sources; the dashboard evaluator and dossier Final Tests are keyword pre-screens, not assessments.
 
 ## Quality checks
 ```bash

@@ -26,6 +26,7 @@ import {
   updateRecommendedAction,
 } from '../repositories/index.js';
 import { evaluateProposalAgainstKernel } from '../../src/kernel/kernelModule.js';
+import { deriveTouchesEnrollmentOrGrading } from '../../src/lib/enrollmentGate.js';
 import {
   createDecisionSchema,
   createScenariosSchema,
@@ -62,6 +63,7 @@ decisionRouter.post(
     const input = createDecisionSchema.parse(req.body);
     const decision = await createDecision(req.tenantId!, {
       ...input,
+      touchesEnrollmentOrGrading: deriveTouchesEnrollmentOrGrading(input.touchesEnrollmentOrGrading, input.domain),
       humanDisposition: 'pending',
       recommendedAction: null,
       implementationStatus: 'proposed',
@@ -160,10 +162,10 @@ decisionRouter.get(
         finalTestResults: audit.finalTestResults,
         evidenceArchitecture: {
           claimedAssumptions: scenarios.flatMap((scenario) => scenario.keyAssumptions).slice(0, 5),
-          verifiedEvidence: claims
+          ledgerEvidence: claims
             .slice(0, 5)
-            .map((claim) => `[${claim.confidenceTier.toUpperCase()}] ${claim.claimText} (${claim.sourceName})`),
-          counterEvidence: redFlags
+            .map((claim) => `[${claim.confidenceTier.toUpperCase()} / ${claim.retractionStatus}] ${claim.claimText} (${claim.sourceName})`),
+          documentedFailurePatterns: redFlags
             .slice(0, 2)
             .map((flag) => `[${flag.category.toUpperCase()}] ${flag.title}: ${flag.caseSummary}`),
           epistemicStatus: decision.touchesEnrollmentOrGrading

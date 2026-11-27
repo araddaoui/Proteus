@@ -185,10 +185,10 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="space-y-1">
             <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-indigo-600" /> Quick Proposal Evaluator (The Final Test)
+              <Sparkles className="w-5 h-5 text-indigo-600" /> Keyword pre-screen, not an assessment
             </h3>
             <p className="text-xs text-slate-500">
-              Test any proposed AI initiative against the 12 non-negotiable evaluative rubrics of Section XXX before adoption.
+              Keyword pre-screen only. It surfaces possible attention areas from proposal text; it is not an assessment and records no Final Test result.
             </p>
           </div>
           <span className="text-xs font-mono bg-slate-100 text-slate-700 border border-slate-200 px-2.5 py-1 rounded font-bold">
@@ -205,7 +205,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
           />
           <div className="flex flex-wrap justify-between items-center gap-2">
             <div className="text-xs text-slate-500">
-              Matches proposal against 30 Compass principles & 12 Final Test rubrics.
+              Keyword matching only; no principles or Final Tests are evaluated.
             </div>
             <button
               onClick={handleEvaluate}

@@ -281,6 +281,8 @@ Human Flourishing Operating Principle Certified per Compass Kernel v1.0.`;
               {finalTestResults.map((test, idx) => {
                 const isFail = test.status === 'failed_deliberation_required';
                 const isWarn = test.status === 'warning_surfaced';
+                 const isAttention = test.status === 'attention_suggested';
+                 const isNotConsidered = test.status === 'not_considered';
 
                 return (
                   <div
@@ -303,10 +305,12 @@ Human Flourishing Operating Principle Certified per Compass Kernel v1.0.`;
                             ? 'bg-red-100 text-red-800'
                             : isWarn
                             ? 'bg-amber-100 text-amber-800'
-                            : 'bg-emerald-100 text-emerald-800'
+                            : isAttention
+                           ? 'bg-amber-100 text-amber-800'
+                           : 'bg-slate-100 text-slate-700'
                         }`}
                       >
-                        {isFail ? 'Deliberation Req.' : isWarn ? 'Trade-Off Flag' : 'Passed'}
+                        {isFail ? 'Deliberation Req.' : isWarn ? 'Trade-Off Flag' : isAttention ? 'Attention suggested' : 'Not yet considered'}
                       </span>
                     </div>
 
@@ -349,26 +353,26 @@ Human Flourishing Operating Principle Certified per Compass Kernel v1.0.`;
 
               <div className="space-y-1">
                 <span className="font-bold font-mono text-[10px] text-emerald-700 uppercase block">
-                  2. Verified Evidence Base:
+                  2. Ledger evidence (not yet linked to this decision):
                 </span>
                 <ul className="list-disc list-inside space-y-1 text-[11px] text-slate-700">
-                  {evidenceArchitecture.verifiedEvidence.length > 0 ? (
-                    evidenceArchitecture.verifiedEvidence.map((e, i) => <li key={i}>{e}</li>)
+                  {evidenceArchitecture.ledgerEvidence.length > 0 ? (
+                    evidenceArchitecture.ledgerEvidence.map((e, i) => <li key={i}>{e}</li>)
                   ) : (
-                    <li className="text-slate-400 italic">Peer-reviewed benchmarking active.</li>
+                    <li className="text-slate-400 italic">No ledger claims selected for this decision.</li>
                   )}
                 </ul>
               </div>
 
               <div className="space-y-1">
                 <span className="font-bold font-mono text-[10px] text-amber-700 uppercase block">
-                  3. Counter-Evidence & Red Flags:
+                  3. Documented failure patterns (general):
                 </span>
                 <ul className="list-disc list-inside space-y-1 text-[11px] text-slate-700">
-                  {evidenceArchitecture.counterEvidence.length > 0 ? (
-                    evidenceArchitecture.counterEvidence.map((c, i) => <li key={i}>{c}</li>)
+                  {evidenceArchitecture.documentedFailurePatterns.length > 0 ? (
+                    evidenceArchitecture.documentedFailurePatterns.map((c, i) => <li key={i}>{c}</li>)
                   ) : (
-                    <li className="text-slate-400 italic">Zero critical red-flag breaches recorded.</li>
+                    <li className="text-slate-400 italic">No documented failure patterns in library.</li>
                   )}
                 </ul>
               </div>
